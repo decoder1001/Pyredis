@@ -133,6 +133,9 @@ class Server(object):
 
             self.protocol.write_response(socket_file, resp)
 
+    def run(self):
+        self._server.serve_forever()
+
     def get_response(self, data):
         # Here we'll actually unpack the data sent by the client, execute the
         # command they specified, and pass back the return values
@@ -151,5 +154,29 @@ class Server(object):
 
         return self._commands[command](*data[1:])
 
-    def run(self):
-        self.server.serve_forever()
+    def get(self, key):
+        return self._kv.get(key)
+
+    def set(self, key, value):
+        self._kv[key] = value
+        return 1
+
+    def delete(self, key):
+        if key in self._kv:
+            del self._kv[key]
+            return 1
+        return 0
+
+    def flush(self):
+        kvlen = len(self._kv)
+        self._kv.clear()
+        return kvlen
+
+    def mget(self, *keys):
+        return [self,_kv,get(ket) for key in keys]
+
+    def mset(self, *items):
+        data = zip(items[::2], item[1::2])
+        for key, value in data:
+            self._kv[key] = value
+        return len(data)
