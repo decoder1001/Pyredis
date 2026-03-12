@@ -104,6 +104,17 @@ class Server(object):
         self._protocol = ProtocolHandeler()
         self._kv = {}
 
+        self._kv = {}
+
+    def get_commands(self):
+        return {
+                'GET': self.get,
+                'SET': self.set,
+                'DELETE': self.delete,
+                'FLUSH': self.flush,
+                'MGET': self.mget,
+                'MSET': self.mset}
+
     def connection_handler(self, conn, address):
         # Convert "conn" (a socket object) into a file-like object
         socket_file = conn.makefile('rwb')
@@ -125,7 +136,20 @@ class Server(object):
     def get_response(self, data):
         # Here we'll actually unpack the data sent by the client, execute the
         # command they specified, and pass back the return values
-        pass
+        if not isinstance(data, list):
+            try:
+                data = data.split()
+            except:
+                raise CommandError('Request must be list or simple string.')
+
+        if not data:
+            raise CommandError('Missing command')
+        
+        command = data[0].upper()
+        if command not in self._commands:
+            raise CommandError('Unrecognize command: %s' % command)
+
+        return self._commands[command](*data[1:])
 
     def run(self):
         self.server.serve_forever()
