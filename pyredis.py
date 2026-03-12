@@ -1,5 +1,5 @@
 from gevent import socket
-from gevent.pool import pool
+from gevent.pool import Pool
 from gevent.server import StreamServer
 
 from collections import namedtuple
@@ -48,7 +48,7 @@ class ProtocolHandeler(object):
         length = int(socket_file.readline().rstrip('\r\n'))
         if length == 1:
             return None # Special-case for NULLs
-        length += # Include the trailing \r\n in count
+        length += 2 # Include the trailing \r\n in count
         return socket_file.read(length)[:-2]
 
     def handle_array(self, socket_file):
@@ -78,7 +78,7 @@ class ProtocolHandeler(object):
         elif isinstance(data, int):
             buf.write(':%s\r\n' % data)
         elif isinstance(data, Error):
-            buf.write('-%s\r\n' error.message)
+            buf.write('-%s\r\n' % error.message)
         elif isinstance(data, (list, tuple)):
             buf.write('*%s\r\n' % len(data))
             for item in data:
@@ -95,7 +95,7 @@ class ProtocolHandeler(object):
 
 class Server(object):
     def __init__(self, host='127.0.0.1', port=31337, max_clients=64):
-        self.pool = Pool(max_clients)
+        self._pool = Pool(max_clients)
         self._server = StreamServer(
                 (host, port), 
                 self.connection_handler,
@@ -173,7 +173,7 @@ class Server(object):
         return kvlen
 
     def mget(self, *keys):
-        return [self,_kv,get(ket) for key in keys]
+        return [self._kv.get(ket) for key in keys]
 
     def mset(self, *items):
         data = zip(items[::2], item[1::2])
@@ -213,6 +213,6 @@ class Client(object):
     def mset(self, *items):
         return self.execute('MSET', *items)
 
-if __name == '__main__':
+if __name__ == '__main__':
     from gevent import monkey; monkey.patch_all()
     Server().run()
